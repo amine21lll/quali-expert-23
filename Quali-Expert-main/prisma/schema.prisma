@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ═══════════════════════════════════════════════════════════
+// ORIGINAL MODEL (PUBLIC CONTACT FORM — DO NOT BREAK)
+// ═══════════════════════════════════════════════════════════
+
+model Lead {
+  id         String   @id @default(cuid())
+  nom        String
+  entreprise String
+  email      String
+  besoin     String
+  normes     String?
+  urgence    String
+  status     String   @default("Nouveau")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+}
+
+// ═══════════════════════════════════════════════════════════
+// IDENTITY & ACCESS MANAGEMENT (Extensible for future Auth)
+// ═══════════════════════════════════════════════════════════
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String
+  avatarUrl     String?
+  passwordHash  String?
+  status        String    @default("ACTIVE")
+
+  roleId        String
+  role          Role      @relation(fields: [roleId], references: [id])
+
+  notifications Notification[]
+  activityLogs  ActivityLog[]
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique // SUPER_ADMIN, ADMIN, MANAGER, VIEWER
+  permissions String   // JSON array: ["leads:read","leads:write","settings:read"]
+  users       User[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ═══════════════════════════════════════════════════════════
+// ADMIN PLATFORM MODELS
+// ═══════════════════════════════════════════════════════════
+
+model Notification {
+  id        String   @id @default(cuid())
+  title     String
+  content   String
+  type      String   @default("INFO") // INFO, SUCCESS, WARNING, ERROR
+  read      Boolean  @default(false)
+  link      String?
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  action     String   // CREATE, UPDATE, DELETE, LOGIN, EXPORT
+  entity     String   // LEAD, SETTING, USER
+  entityId   String?
+  details    String?  // JSON string with extra context
+
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id])
+
+  createdAt  DateTime @default(now())
+}
+
+model Setting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String   // JSON string
+  category  String   @default("GENERAL") // GENERAL, NOTIFICATIONS, SECURITY, API
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ApiKey {
+  id         String    @id @default(cuid())
+  name       String
+  key        String    @unique
+  expiresAt  DateTime?
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+}
